@@ -1,0 +1,104 @@
+name: Tripare Android CI/CD
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tripare-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-deliver:
+    name: Check, build, test and deliver Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+      MAESTRO_VERSION: '2.14.0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install locked dependencies
+        run: |
+          cp .env.example .env
+          npm ci
+      - name: TypeScript and SQLite tests
+        run: |
+          npm run typecheck
+          npm test
+      - name: Install Maestro and validate flows
+        run: |
+          curl --fail --silent --show-error --location --retry 3 https://get.maestro.mobile.dev -o "$RUNNER_TEMP/install-maestro"
+          bash "$RUNNER_TEMP/install-maestro"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" check-syntax .maestro/*.yaml
+      - name: Export the iOS JavaScript bundle
+        run: npx --no-install expo export --platform ios --output-dir dist/ios
+      - name: Generate Android project and build standalone test APK
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006"
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          bash gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon --max-workers=2
+      - name: Report actual bundle and APK sizes
+        run: |
+          mkdir -p delivery results
+          cp android/app/build/outputs/apk/release/app-release.apk delivery/tripare.apk
+          (cd delivery && sha256sum tripare.apk > SHA256SUMS)
+          python3 - <<'PY' | tee results/sizes.md >> "$GITHUB_STEP_SUMMARY"
+          from pathlib import Path
+          from zipfile import ZipFile
+          apk = Path("delivery/tripare.apk")
+          with ZipFile(apk) as archive:
+              android = archive.getinfo("assets/index.android.bundle").file_size
+          ios = list(Path("dist/ios").rglob("*.hbc"))
+          if not ios:
+              raise SystemExit("Missing iOS Hermes bundle")
+          print("### Build sizes\n")
+          print("| Output | Bytes |\n| --- | ---: |")
+          print(f"| Android JS bundle (uncompressed) | {android:,} |")
+          print(f"| iOS Hermes bundles | {sum(f.stat().st_size for f in ios):,} |")
+          print(f"| Android test APK | {apk.stat().st_size:,} |")
+          PY
+      - name: Enable hardware acceleration for the emulator
+        run: sudo chown "$(id -u)" /dev/kvm
+      - name: Run online and offline Maestro tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash scripts/android-ci.sh
+      - name: Upload screenshots, test reports and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Deliver tested APK and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: tripare-apk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: delivery/
+          if-no-files-found: error
+          retention-days: 14

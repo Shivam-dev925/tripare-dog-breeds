@@ -1,0 +1,18 @@
+appId: host.exp.exponent
+name: Scrolling waits for a tap before adding page two
+---
+- extendedWaitUntil:
+    visible: "48 of [0-9]+ breeds loaded"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "(?i)load more breeds"
+    direction: DOWN
+    timeout: 60000
+    visibilityPercentage: 80
+- assertVisible: "48 of [0-9]+ breeds loaded"
+- tapOn: "(?i)load more breeds"
+- extendedWaitUntil:
+    visible: "96 of [0-9]+ breeds loaded"
+    timeout: 60000
+- assertNotVisible: "Loading more breeds"

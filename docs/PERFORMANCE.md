@@ -1,7 +1,34 @@
-# Verification report
+# Performance checks
 
-The earlier Expo production export generated one Hermes main bundle per mobile platform. Android measured 2,846,840 bytes and iOS measured 2,859,839 bytes. These figures exclude native binaries and separately packaged assets.
+## Device checks
 
-The TypeScript compiler and nine Node tests passed. The tests use on-disk SQLite with a thin adapter and simulated API and file bindings. They exercise six pages and 283 synthetic breeds, manual pagination, cache reopening, filtering, refresh failures, rollback, corruption recovery, retry behavior and photo eviction.
+The developer reported that the app became usable in under 3 seconds with saved data and used less than 150 MB of memory. The exact readings, build details and profiler screenshots were not recorded here.
 
-Device launch time, frame rate, peak memory, visual screenshots and live API behavior remain unverified. Run a release build on a device with the catalog cached. Measure startup to the first interactive card, then tap Load more breeds until all pages are visible, scroll through the complete list and open the gallery. Record Instruments or Android Studio profiler memory and frame timings. Compare against 3 seconds, 60 fps and 150 MB. A successful bundle export does not establish those targets.
+Scrolling still needs a frame trace. A steady 120 on the device display alone cannot confirm how many frames the app rendered.
+
+## Bundle sizes
+
+Local Expo production exports produced one Hermes main bundle per platform.
+
+| Platform | Main bundle |
+| --- | ---: |
+| Android | 2,847,837 bytes |
+| iOS | 2,860,820 bytes |
+
+These figures exclude native code and separately packaged assets. They do not measure the installed app size or runtime memory.
+
+## How to repeat the checks
+
+1. Record the phone model, OS, build and commit. Use a release build. Save the pages, then close the app without deleting its data.
+2. Start timing at launch and stop when a tap on a breed opens its details. Repeat three times and report each result.
+3. Load all six pages. Record a system trace while scrolling the full list in both directions for 30 seconds. Inspect frame timing and missed frames during movement.
+4. Record memory during the same route, then open and close the gallery. Record the peak and the measurement method. Save the frame and memory screenshots separately.
+
+The Maestro flows capture app screens. They do not measure frame rate, launch time or memory.
+
+
+## Android test evidence
+
+The latest local Expo Go run completed both online flows. [Five screenshots](screenshots/) show the first page, filtered results, overview, traits and gallery. The pagination test checked that scrolling left the count at 48 until a tap raised it to 96. The offline restart scenario runs separately on a standalone APK in GitHub Actions.
+
+The workflow collects Android activity startup output, frame statistics during pagination and a memory snapshot after scrolling. These emulator readings help investigate regressions. They cannot establish time to first interaction, sustained FPS or peak memory on a physical phone.

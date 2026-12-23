@@ -1,0 +1,64 @@
+appId: host.exp.exponent
+name: Search, filter and inspect an Akita in Expo Go
+---
+# Start on Tripare's first page. Relaunching Expo Go can open its project picker.
+- extendedWaitUntil:
+    visible: "Details for .+"
+    timeout: 30000
+- assertVisible: "Dog breeds"
+- assertVisible: "48 of [0-9]+ breeds loaded"
+- waitForAnimationToEnd
+- takeScreenshot: breed-list
+- tapOn: "(?i)filters"
+- tapOn: "Small"
+- tapOn: "(?i)show [0-9]+ breeds"
+- assertVisible: '(?i)filters \(1\)'
+- assertVisible: "[1-9][0-9]* matches .*"
+- assertNotVisible: "Details for Akita"
+- waitForAnimationToEnd
+- takeScreenshot: filtered-list
+- tapOn: '(?i)filters \(1\)'
+- tapOn: "(?i)clear"
+- tapOn: "(?i)show 48 breeds"
+- assertVisible: "(?i)filters"
+- tapOn: "(?i)(Search breeds.*|Akita)"
+- inputText: "zznomatchzz"
+- hideKeyboard
+- assertVisible: 'No matches in loaded breeds\.'
+- tapOn: "(?i)clear search and filters"
+- assertVisible: "Details for .+"
+- tapOn: "(?i)(Search breeds.*|Akita)"
+- inputText: "Akita"
+- hideKeyboard
+- assertVisible: "[1-9][0-9]* matches .*"
+- tapOn: "Details for Akita"
+- assertVisible: "Overview"
+- assertVisible: "Akita"
+- assertVisible: "Enlarge photo"
+- extendedWaitUntil:
+    notVisible: "Loading…"
+    timeout: 20000
+- assertNotVisible: "Photo unavailable"
+- takeScreenshot: overview
+- tapOn: "Traits"
+- assertVisible: ".+ / 5"
+- takeScreenshot: traits
+- tapOn: "Gallery"
+- assertVisible: "1 / [1-9][0-9]*"
+- extendedWaitUntil:
+    notVisible: "Loading…"
+    timeout: 20000
+- assertNotVisible: "Photo unavailable"
+- takeScreenshot: gallery
+- tapOn:
+    text: "Enlarge photo"
+    index: 0
+- assertVisible: "(?i)close"
+- tapOn: "(?i)close"
+- assertNotVisible: "(?i)close"
+- back
+- assertVisible: "Dog breeds"
+- tapOn: "(?i)(Search breeds.*|Akita)"
+- eraseText: 10
+- hideKeyboard
+- assertVisible: "48 of [0-9]+ breeds loaded"

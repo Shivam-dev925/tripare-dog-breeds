@@ -1,0 +1,24 @@
+appId: host.exp.exponent
+name: Browse a saved breed while disconnected
+---
+# Keep the loaded Expo Go session open. Disconnect the test phone before running.
+- extendedWaitUntil:
+    visible: "Offline.*"
+    timeout: 30000
+- assertVisible: "Dog breeds"
+- tapOn: "(?i)(Search breeds.*|Akita)"
+- inputText: "Akita"
+- hideKeyboard
+- assertVisible: "[1-9][0-9]* matches .*"
+- assertVisible: "Details for Akita"
+- takeScreenshot: offline
+- tapOn: "Details for Akita"
+- assertVisible: "Offline .* Saved details"
+- tapOn: "Traits"
+- assertVisible: ".+ / 5"
+- back
+- assertVisible: "Dog breeds"
+- tapOn: "(?i)(Search breeds.*|Akita)"
+- eraseText: 10
+- hideKeyboard
+- assertVisible: "[0-9]+ of [0-9]+ breeds loaded"
