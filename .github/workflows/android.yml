@@ -49,6 +49,8 @@ jobs:
           "$HOME/.maestro/bin/maestro" check-syntax .maestro/*.yaml
       - name: Export the iOS JavaScript bundle
         run: npx --no-install expo export --platform ios --output-dir dist/ios
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v4
       - name: Generate Android project and build standalone test APK
         run: |
           sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006"
